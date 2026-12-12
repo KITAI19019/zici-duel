@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.ttf binary
+*.mp3 binary
+assets/ARPHICPL.txt -text
+assets/OFL.txt -text
+music/tracks.js linguist-generated=true -diff
+js/medians.js linguist-generated=true -diff

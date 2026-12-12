@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101831">
+  <title>字词对决 · 二年级语文擂台</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="battle.css">
+  <link rel="preload" as="image" href="assets/showdown.png">
+  <link rel="preload" as="image" href="assets/logo.png">
+</head>
+<body>
+  <main id="lobby">
+    <div class="key-art" aria-hidden="true"></div>
+    <canvas id="leaves" aria-hidden="true"></canvas>
+    <header>
+      <h1 class="wordmark" aria-label="字词对决"></h1>
+      <nav aria-label="游戏工具">
+        <button class="round music" title="播放背景音乐"></button>
+        <button class="round" id="sound" title="关闭音效"></button>
+        <button class="round" data-action="help" title="玩法说明" aria-label="玩法说明" data-icon="help"></button>
+        <button class="round" id="fullscreen" title="进入全屏" aria-label="进入全屏" data-icon="expand"></button>
+      </nav>
+    </header>
+    <div class="versus" aria-hidden="true"></div>
+    <div class="fighter-tag blue"><span data-icon="wave"></span><b>凌风</b><small>1P</small></div>
+    <div class="fighter-tag red"><span data-icon="fire"></span><b>赤焰</b><small id="opponent">CPU</small></div>
+    <section class="desk" aria-label="对战设置">
+      <div class="texture"></div>
+      <div class="modes" role="group" aria-label="选择模式">
+        <i class="ornament"></i>
+        <button data-mode="pve" aria-pressed="true">
+          <span data-icon="timer"></span><strong>限时训练</strong><em>PVE</em>
+        </button>
+        <button data-mode="pvp" aria-pressed="false">
+          <span data-icon="people"></span><strong>双人对决</strong><em>PVP</em>
+        </button>
+        <i class="ornament"></i>
+      </div>
+      <div class="setup">
+        <button class="pick" data-action="books">
+          <span data-icon="book"></span><span><small>选择教材</small><b id="book-label"></b></span><span data-icon="down"></span>
+        </button>
+        <button class="pick" data-action="units">
+          <span data-icon="scroll"></span><span><small>选择章节</small><b id="unit-label"></b></span><span data-icon="down"></span>
+        </button>
+        <button class="pick" data-action="types">
+          <span data-icon="pen"></span><span><small>挑战题型</small><b id="type-label"></b></span><span data-icon="down"></span>
+        </button>
+        <button class="primary" data-action="start"><span>开始挑战</span><span data-icon="go"></span></button>
+      </div>
+      <button id="details" data-action="rules"></button>
+    </section>
+  </main>
+  <main id="battle" hidden>
+    <section id="arena" aria-label="对战擂台">
+      <canvas id="fight"></canvas>
+      <div id="hud">
+        <div class="player blue">
+          <div class="portrait"></div>
+          <div class="health">
+            <div class="status"><b>凌风</b><i>1P</i><output></output></div>
+            <div class="hp"><span></span><div></div></div>
+          </div>
+        </div>
+        <div id="round"></div>
+        <div class="player red">
+          <div class="portrait"></div>
+          <div class="health">
+            <div class="status"><b>赤焰</b><i id="player2"></i><output></output></div>
+            <div class="hp"><span></span><div></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="call" role="status" aria-live="polite"></div>
+    </section>
+    <section id="board" aria-label="答题区">
+      <div class="texture"></div>
+      <div id="timeline"><div></div></div>
+      <div id="bar">
+        <button class="round" title="暂停" aria-label="暂停" data-icon="pause" data-action="pause"></button>
+        <span id="round-info"></span>
+        <button class="round music" title="播放背景音乐"></button>
+        <button class="round mute" title="音效"></button>
+      </div>
+      <div id="questions"></div>
+    </section>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <script src="js/lessons.js"></script>
+  <script src="js/medians.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/hand.js"></script>
+  <script src="js/arena.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
