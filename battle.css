@@ -149,3 +149,36 @@
  .dual .prompt{font-size:8.5vh}
  #bar .round{width:7.4vh;font-size:4.4vh}
 }
+
+/* 辨析题：左右选字，窄屏双人时让每一侧都能读完整短句。 */
+.choices[data-size="2"]{width:min(46vw,78vh);grid-template-columns:repeat(2,1fr)}
+.choices[data-size="3"]{width:min(64vw,106vh);grid-template-columns:repeat(3,1fr)}
+.dual .choices:is([data-size="2"],[data-size="3"]){width:90%}
+.prompt:not(.pick,.read) + .choices .answer{font-family:KaiTi,STKaiti,"Microsoft YaHei",sans-serif;font-size:min(6.1vh,5vw);padding:.1em .45em .1em .85em}
+.prompt .blank{display:inline-block;font:.8em/1.15 Arial;vertical-align:.07em;text-decoration:none;letter-spacing:0;width:1em;text-align:center;border:2px dashed #f3ca71;border-radius:.14em;background:#f3ca7112}
+.prompt.sentence,.dual .prompt.sentence{font-size:min(6.8vh,5.1vw);text-align:center;letter-spacing:.025em;text-wrap:balance}
+.dual .prompt.sentence{font-size:min(5.6vh,3.55vw)}
+.solution{text-align:center;font-size:min(8vh,8vw)}
+.solution small{display:block;font:600 min(2.65vh,2.4vw)/1.5 "Microsoft YaHei",sans-serif;color:#ffe1a5;letter-spacing:.035em}
+.dual .solution{font-size:min(7vh,6vw)}
+.dual .prompt:not(.pick,.read) + .choices .answer{font-size:min(4.8vh,3.6vw)}
+.review small{display:block;color:#d0ddf8;margin:.45em 0;font-size:13px}
+#round-info{text-wrap:balance}
+@media(max-aspect-ratio:11/10){
+  .choices[data-size="2"],.choices[data-size="3"]{width:86vw}
+  .prompt:not(.pick,.read) + .choices .answer{font-size:min(5vh,8vw)}
+  .dual .choices:is([data-size="2"],[data-size="3"]){grid-template-columns:1fr}
+  .dual .prompt:not(.pick,.read) + .choices .answer{font-size:min(4vh,6.5vw)}
+  .prompt.sentence,.dual .prompt.sentence{font-size:min(5vh,6.4vw)}
+  .dual .prompt.sentence{font-size:min(3.6vh,5.1vw);max-width:93%}
+  .solution small{font-size:min(2.3vh,3.5vw)}
+  .dual .solution{font-size:min(6vh,8vw);width:92%}
+  .dual .solution small{font-size:min(2vh,3.4vw)}
+}
+@media(max-aspect-ratio:3/4){
+ .dual .quiz:has(.solution) .choices{display:none}
+ .dual .quiz:has(.solution){justify-content:center;gap:2vh}
+ .dual .prompt:not(.pick,.read) + .choices[data-size="4"]{grid-template-columns:1fr 1fr;gap:1.5vh 2vw}
+ .dual .prompt:not(.pick,.read) + .choices[data-size="4"] .answer{padding:.2em;font-size:6vw}
+ .dual .prompt:not(.pick,.read) + .choices[data-size="4"] kbd{display:none}
+}

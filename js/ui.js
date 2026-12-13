@@ -67,38 +67,48 @@ brushes();
 
 const modal = $('#modal');
 const MODES = {pve:'限时训练',pvp:'双人对决'};
-const TYPES = {mix:'混合题型',choice:'混合选择题',read:'生字注音',pick:'看音选词',write:'手写生字',pair:'手写词语'};
+const TYPES = {shape:'形近字辨析',group:'字组专练',ladder:'闯关挑战',single:'看音选字',context:'语境选字',fix:'火眼金睛',sound:'同音字辨析',notebook:'我的错题',mix:'混合题型',choice:'混合选择题',read:'生字注音',pick:'看音选词',write:'手写生字',pair:'手写词语'};
+const descriptions={shape:'形近字二选一',group:'自选一组反复练',ladder:'五关 · 难度递增',single:'看拼音，选对应字',context:'读短句，补上缺字',fix:'先找错字，再改正',sound:'同音不同字',notebook:'单人错题按范围复习',mix:'辨析、拼音和手写',choice:'辨析与拼音轮换',read:'选标记字的读音',pick:'按拼音选择词语',write:'看拼音补一个字',pair:'看拼音写两个字'};
+const combined={name:'一二年级复习',units:[]};
+const currentBook=()=>BOOKS[cfg.book]||combined;
 const SPEEDS = {slow:[15,45,70],normal:[10,30,50],fast:[6,20,35]};
-const cfg = {mode:'pve',book:0,unit:-1,lesson:-1,type:'mix',pveType:'mix',
-  pvpType:navigator.maxTouchPoints>=2?'mix':'choice',count:10,speed:'normal',hits:5,sound:true,music:true};
+const cfg = {mode:'pve',book:0,unit:-1,lesson:-1,stage:0,group:'晴睛',type:'shape',pveType:'shape',
+  pvpType:'shape',count:10,speed:'normal',hits:5,sound:true,music:true};
 try {
   const prev = JSON.parse(localStorage.getItem('word-duel.v1'));
   if (prev && prev.mode in MODES && prev.type in TYPES && prev.speed in SPEEDS &&
-      BOOKS[prev.book] && (prev.unit === -1 || BOOKS[prev.book].units[prev.unit]) &&
+      (BOOKS[prev.book]||prev.book===2) && (prev.unit === -1 || BOOKS[prev.book].units[prev.unit]) &&
       (prev.lesson === -1 || BOOKS[prev.book].units[prev.unit]?.lessons[prev.lesson]) &&
       [5,10,15].includes(prev.count) && [3,5,7].includes(prev.hits))
     Object.assign(cfg, prev, {music:prev.music ?? true});
 } catch {}
+if(!Number.isInteger(cfg.stage)||!tasks[cfg.stage])cfg.stage=0;
+if(!focusGroups.includes(cfg.group))cfg.group='晴睛';
+if(cfg.book===2)cfg.unit=cfg.lesson=-1;
 function save() {
   cfg[cfg.mode+'Type']=cfg.type;
   try { localStorage.setItem('word-duel.v1',JSON.stringify(cfg)); } catch {}
 }
 function pool() {
-  const list = BOOKS[cfg.book].units.flatMap(u=>u.lessons.flatMap(l=>l.words))
+  if(cfg.book===2)return [...firstWords,...allWords];
+  const list = allWords.filter(w=>w.book===cfg.book)
     .filter(w=>(cfg.unit<0 || w.unit===cfg.unit) && (cfg.lesson<0 || w.lesson===cfg.lesson));
   return [...new Map(list.map(w=>[w.word,w])).values()];
 }
 const pvp = () => cfg.mode==='pvp';
 function sync() {
-  const book = BOOKS[cfg.book], unit = book.units[cfg.unit];
+  const book = currentBook(), unit = book.units[cfg.unit];
   $('#book-label').textContent = book.name;
-  $('#unit-label').textContent = unit?.lessons[cfg.lesson]?.name ?? unit?.name ?? '全部单元';
-  $('#type-label').textContent = TYPES[cfg.type];
+  $('#unit-label').textContent = unit?.lessons[cfg.lesson]?.name ?? unit?.name ?? (cfg.book===2?'综合复习':'全部单元');
+  $('#type-label').textContent = cfg.type==='group'?[...cfg.group].join(' / ')+' 专练':cfg.type==='ladder'?stages[cfg.stage]:TYPES[cfg.type];
+  const count=available(pool(),selection()).length;
+  const go=$('[data-action=start] span');
+  go.textContent=count?'开始挑战':'调整范围';
   $('#opponent').textContent = pvp() ? '2P' : 'CPU';
   $$('[data-mode]').forEach(el=>el.setAttribute('aria-pressed', el.dataset.mode===cfg.mode));
   const limit = SPEEDS[cfg.speed][cfg.type==='pair'?2:cfg.type==='write'?1:0];
   const hint = pvp() ? '同屏抢答　·　率先命中 '+cfg.hits+' 次获胜' :
-    '每局 '+ cfg.count +' 题　·　'+ (cfg.type==='mix'?'选择题 ':'每题 ')+ limit +' 秒'+(cfg.type==='mix'?'，手写题加时':'');
+    '每局 '+ (cfg.type==='notebook'?Math.min(count,cfg.count):cfg.count) +' 题　·　'+ (['mix','ladder','notebook'].includes(cfg.type)?'选择题 ':'每题 ')+ limit +' 秒'+(['mix','ladder','notebook'].includes(cfg.type)?'，手写题加时':'');
   $('#details').innerHTML = icon(pvp()?'people':'time')+'<span>'+hint+'</span>'+icon('edit');
   $('#details').title='对战设置';
   $$('#sound,.mute').forEach(btn=>{
@@ -138,32 +148,50 @@ function grid(list,cols=2) {
 }
 const done = '<button class="confirm" data-action="close">确定</button>';
 function settings(page) {
-  const book=BOOKS[cfg.book], unit=book.units[cfg.unit];
+  const book=currentBook(), unit=book.units[cfg.unit];
   switch(page) {
     case 'books':
-      show('选择教材','<p>人教版 · 小学语文</p>'+grid(BOOKS.map((b,i)=>choice('book',i,b.name,cfg.book,'8 个单元 · '+b.units.flatMap(u=>u.lessons).length+' 课'))));
+      show('选择教材','<p>人教版 · 小学语文</p>'+grid([...BOOKS,combined].map((b,i)=>choice('book',i,b.name,cfg.book,i===2?'一下复习选词与二年级上下册':'8 个单元 · '+b.units.flatMap(u=>u.lessons).length+' 课')),1));
       break;
     case 'units':
-      show('选择章节','<p>'+book.name+' · '+pool().length+' 组精选字词</p>'+
+      if(cfg.book===2){settings('books');break;}
+      show('选择章节','<p>'+book.name+' · '+pool().length+' 个选词 · '+TYPES[cfg.type]+'可练 '+available(pool(),selection()).length+' 个</p>'+
         grid([choice('unit',-1,'全部单元',cfg.unit),...book.units.map((u,i)=>choice('unit',i,u.name,cfg.unit))],3)+
         (unit?'<h3>'+unit.name+' · 选择课文</h3>'+grid([choice('lesson',-1,'本单元全部',cfg.lesson),...unit.lessons.map((l,i)=>choice('lesson',i,l.name,cfg.lesson))],2):'')+done);
       break;
     case 'types':
-      show('挑战题型',grid(Object.entries(TYPES).map(([key,name],i)=>choice('type',key,name,cfg.type,
-        ['四种题型轮流登场，含手写','注音与选词轮换，适合键盘对战','选出标记字的读音','按拼音选择词语','看拼音补一个字','看拼音写两个字'][i])),1));
+      show('挑战题型',grid(Object.entries(TYPES).map(([key,name])=>choice('type',key,name,cfg.type,
+        descriptions[key]+(key==='notebook'?' · '+available(pool(),key).length+' 词':'')))));
+      break;
+    case 'groups': {
+      const groups=groupsFor(pool());
+      if(!groups.length){settings('empty');break;}
+      show('字组专练','<p>只练已选章节中的词。选好字组后，回大厅开始挑战。</p>'+
+        grid(groups.map(({pair,words})=>choice('group',pair,[...pair].join('　'),cfg.type==='group'?cfg.group:'',
+          [...new Set(words.map(w=>w.word))].slice(0,3).join(' · ')))));
+      break;
+    }
+    case 'stages':
+      show('选择关卡','<p>单人获胜可继续闯关，也可以直接选关。用时在大厅底部设置。</p>'+
+        grid(stages.map((name,i)=>choice('stage',i,(i+1)+' · '+name,cfg.stage,
+          [TYPES.single,'形近字二选一','语境辨析，最多三选一','找错再改，最多四选一','语境、纠错与学过的字手写'][i])),1));
+      break;
+    case 'empty':
+      show('换个范围试试','<p>'+(cfg.type==='notebook'?'这个范围还没有待练错题。':'当前范围没有适合这类练习的词。可以扩大到本单元或本册，或换个题型。')+'</p>'+
+        '<button class="confirm" data-action="units">选择章节</button><button class="back" data-action="types">换个题型</button>');
       break;
     case 'rules':
       show('对战设置',pvp()?'<h3>获胜需要命中几次？</h3>'+grid([3,5,7].map(n=>choice('hits',n,n+' 次',cfg.hits)),3)+
         '<p>先答对就出招。对手在命中前答对，可格挡这次攻击。格挡不扣血。</p>'+done :
         '<h3>训练题数</h3>'+grid([5,10,15].map(n=>choice('count',n,n+' 题',cfg.count)),3)+
         '<h3>每题用时 · 选择 / 手写字 / 手写词</h3>'+grid(Object.entries(SPEEDS).map(([k,t],i)=>choice('speed',k,['轻松','标准','极速'][i],cfg.speed,t.join(' / ')+' 秒')),3)+
-        '<p>答错可以重试。超时会扣血，漏答的题稍后再练。超时 5 次则训练结束。</p>'+done);
+        '<p>辨析题答错或超时会扣一格血，稍后再练。其他题答错可以重试。失误扣满五格则结束。</p>'+done);
       break;
     case 'help':
-      show('玩法说明','<article><h3>限时训练</h3><p>你是蓝方凌风。倒计时内答对就能出招，答错可重试。超时会被赤焰击中，题目排到队尾。答完全部题目即可获胜，超时 5 次则挑战失败。</p>'+
+      show('玩法说明','<article><h3>限时训练</h3><p>你是蓝方凌风。辨析、选字和纠错只有一次机会。答错或超时扣一格血，稍后再练。其他题可重试。连对三次可出绝招。错题保存在本机，答对可逐步消除。</p>'+
         '<h3>双人对决</h3><p>同屏两人同时答同一道题，选项顺序各自打乱。先答对的人发起攻击，对方在招式命中前答对就能格挡。命中或格挡后一起进入下一题。先把对方血条清空的人获胜。</p>'+
         '<h3>操作方法</h3><p>点选答案，或用键盘。蓝方用 A S D F，红方用 J K L 和分号键。按 Esc 暂停。手写题按笔顺在田字格里书写，写完自动判断。双人手写推荐多点触控屏。用“提示”查看下一笔。</p>'+
-        '<p>大厅底部可调整题量、时间或获胜条件。题库为人教版二年级各课选词与拓展词。</p></article>'+done);
+        '<p>大厅底部可调整题量、时间或获胜条件。题目按人教版课次选词。双方辨析都答错则本轮不扣血，公布正解后换题。</p></article>'+done);
       break;
   }
 }
@@ -177,11 +205,15 @@ document.addEventListener('click',e=>{
   if (action==='close') modal.close();
   else if (action) settings(action);
   if(key){
+    if(key==='type'&&value==='group'){settings('groups');return;}
+    if(key==='group')cfg.type='group';
     if(key==='book' && cfg.book!==Number(value)) cfg.unit=cfg.lesson=-1;
     if(key==='unit') cfg.lesson=-1;
-    cfg[key]=['speed','type'].includes(key)?value:Number(value);
+    cfg[key]=['speed','type','group'].includes(key)?value:Number(value);
+    if(['book','unit','lesson'].includes(key)&&cfg.type==='group'&&!pool().some(w=>focused(w,cfg.group)))cfg.type='shape';
     sync();
-    if(key==='type'||key==='book') modal.close();
+    if(key==='type'&&value==='ladder')settings('stages');
+    else if(['type','book','stage','group'].includes(key)) modal.close();
     else settings(['lesson','unit'].includes(key)?'units':'rules');
   }
 });

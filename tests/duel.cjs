@@ -27,7 +27,7 @@ async function test(browser) {
     await run(()=>{game.elapsed=game.duration;tick(performance.now());});
   }
   await page.setViewport({width:1366,height:768});
-  await page.goto(url.pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+  await page.goto(process.env.GAME_URL || url.pathToFileURL(path.resolve(__dirname,'../index.html')).href);
   await run(()=>Promise.all([stage.decode(),sprites.decode(),spirits.decode(),document.fonts.ready]));
   const report = await run(()=>{
     const all=BOOKS.flatMap(b=>b.units.flatMap(u=>u.lessons));
@@ -35,10 +35,11 @@ async function test(browser) {
     for (const l of all){
       for (const word of l.words){
         for (const type of ['read','pick','write','pair']){
+          if(!eligible(word,type))continue;
           const q=question(word,type,l.words);
           if(q.written){
             if(![...q.answer].every(c=>MEDIANS[c]))throw Error(q.answer);
-          }else if(new Set(q.options).size!==4 || !q.options.includes(q.answer))throw Error(word.word);
+          }else if(new Set(q.options).size!==(type==='pick'?Math.min(l.words.length,4):4) || !q.options.includes(q.answer))throw Error(word.word);
         }
       }
     }
@@ -56,7 +57,7 @@ async function test(browser) {
     return [BOOKS.length,all.length,entries.length,Object.keys(MEDIANS).length,count];
   });
   console.log('Books, lessons, words, glyphs, strokes',report);
-  assert.deepEqual(report.slice(0,3),[2,55,275]);
+  assert.deepEqual(report.slice(0,3),[2,55,361]);
 
   await action('books');await set('book',1);
   await action('units');await set('unit',7);await set('lesson',2);
