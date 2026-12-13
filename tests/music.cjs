@@ -5,7 +5,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const pp = require('puppeteer-core');
 
-async function test(browser) {
+async function test(browser, autoplay) {
   const page=await browser.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -39,6 +39,13 @@ async function test(browser) {
   const click=selector=>page.click(selector);
   const wait=f=>page.waitForFunction(f,{timeout:20000});
   await go();
+  if(autoplay){
+    await wait(()=>plays.length===1 && peak()>.01);
+    console.log('Audible lobby music before any interaction');
+  }else{
+    assert.ok(await page.evaluate(()=>ctx?.state==='suspended' && plays.length===0 &&
+      document.querySelector('header .music').getAttribute('aria-pressed')==='false'));
+  }
   await click('#sound');
   await wait(()=>plays.length===1 && peak()>.01);
   assert.ok(await page.evaluate(()=>!cfg.sound&&cfg.music&&plays[0].source.loop&&plays[0].source.loopEnd>60));
@@ -87,6 +94,9 @@ async function test(browser) {
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
     '/usr/bin/google-chrome','/usr/bin/chromium'
   ].find(p=>fs.existsSync(p));
-  const browser=await pp.launch({executablePath,headless:true});
-  try{await test(browser);}finally{await browser.close();}
+  for(const autoplay of [true,false]){
+    const policy=autoplay?'no-user-gesture-required':'document-user-activation-required';
+    const browser=await pp.launch({executablePath,headless:true,args:['--autoplay-policy='+policy]});
+    try{await test(browser,autoplay);}finally{await browser.close();}
+  }
 })().catch(e=>{console.error(e);process.exitCode=1;});

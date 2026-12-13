@@ -111,7 +111,14 @@ const music = (() => {
   function unlock() {
     if(!cfg.music||!window.AudioContext)return;
     ctx ??= new AudioContext();
-    if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    if(ctx.state!=='running'){
+      // Autoplay may leave resume pending until a user gesture.
+      ctx.resume().then(startIfRunning).catch(()=>{});
+    }else startIfRunning();
+  }
+
+  function startIfRunning() {
+    if(!cfg.music||ctx.state!=='running')return;
     if(!unlocked){unlocked=true;refresh();}
     play();
   }
@@ -166,7 +173,7 @@ const music = (() => {
   }
   document.addEventListener('visibilitychange',()=>pause(paused));
   window.addEventListener('pagehide',()=>stop(.04,true));
-  window.addEventListener('pageshow',()=>play());
+  window.addEventListener('pageshow',unlock);
   refresh();
   return {enter,pause,follow};
 })();

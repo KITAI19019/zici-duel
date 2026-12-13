@@ -77,7 +77,7 @@ try {
       BOOKS[prev.book] && (prev.unit === -1 || BOOKS[prev.book].units[prev.unit]) &&
       (prev.lesson === -1 || BOOKS[prev.book].units[prev.unit]?.lessons[prev.lesson]) &&
       [5,10,15].includes(prev.count) && [3,5,7].includes(prev.hits))
-    Object.assign(cfg, prev, {music:prev.music ?? prev.sound ?? true});
+    Object.assign(cfg, prev, {music:prev.music ?? true});
 } catch {}
 function save() {
   cfg[cfg.mode+'Type']=cfg.type;
